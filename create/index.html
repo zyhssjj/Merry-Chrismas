@@ -98,7 +98,7 @@ function failed(message){
   $('retry').hidden=false;
 }
 const timer=setTimeout(()=>failed('星光加载时间过长，请检查网络后重试。'),15000);
-import('./app.js?v=12').then(mod=>mod.init({recipient,gifted,shareURL,syncStart})).then(()=>{
+import('./app.js?v=13').then(mod=>mod.init({recipient,gifted,shareURL,syncStart})).then(()=>{
   clearTimeout(timer);
   $('status').hidden=$('retry').hidden=true;
   $('start').hidden=false;

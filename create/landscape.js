@@ -3,7 +3,7 @@ import * as T from '../assets/three.module.js';
 // A low horizon, a separate moving aurora, and a field of reflected light.
 export async function makeLandscape(scene, uniforms) {
   const loader=new T.TextureLoader();
-  const [night,winter,heart]=await Promise.all(['nocturne','polar','aurora'].map(key=>loader.loadAsync('../assets/'+key+'.webp')));
+  const [night,winter,heart]=await Promise.all(['nocturne','polar','aurora'].map(key=>loader.loadAsync('../assets/'+key+'.webp'+(key==='aurora'?'?v=13':''))));
   winter.wrapS=T.RepeatWrapping;
   uniforms.winter.value=winter;
   uniforms.heart.value=heart;
@@ -86,42 +86,36 @@ export function makePipeline(renderer, scene, camera, shared) {
       vec4 land=texture2D(winter,vec2(.5+az/6.2831853,height));
       float age=t-impact;
       float wide=smoothstep(.57,1.49,aspect);
-      float extent=min(.44,aspect*mix(.418,.33,wide));
-      float offset=min(.51,aspect*mix(.278,.295,wide));
+      float extent=min(.58,aspect*.54);
+      float offset=min(.51,aspect*.273);
       float dx=theta+atan(offset*1.01905);
-      float sy=clockTime*.47;
-      float mid=mix(.643,.666,wide)-.054*smoothstep(.60,.94,aspect)*(1.-wide);
-      vec2 q=vec2(dx*(1.+offset*offset),v.y-mid)/extent;
-      q=mat2(.968,.25,-.25,.968)*q;
-      q.y*=1.16;
-      q.x+=.12*q.y+.018*sin(9.*q.y+sy);
-      q.y+=.065*sin(6.2*q.x+.6)+.012*sin(10.*q.x+sy)+.007*cos(19.*q.x-sy);
-      vec2 uv=.5+q;
-      vec3 mask=texture2D(heart,uv).rgb;
-      float edge=1.-smoothstep(.427,.5,max(abs(q.x),abs(q.y)));
-      float rays=.86+.105*cos(147.*q.x-15.*q.y+sy)+.055*sin(281.*q.x-23.*q.y-sy);
-      float pulse=1.+.13*sin(8.*q.y+sy*2.)+.15*cos(13.*q.x-sy);
-      float hot=exp(-length((q-vec2(-.33,-.14))*vec2(4.,6.)));
-      vec3 glow=mask.r*vec3(1.38,.48,.79)*rays*pulse+mask.r*mask.r*vec3(.65,.67,.51);
-      glow+=mask.g*vec3(1.,.81,.88)*(.81+.42*sin(73.*q.x+sy*3.))+mask.b*vec3(1.,.52,.3);
-      float wave=mid+.44*dx+.029*sin(15.*dx+sy)+.012*sin(29.*dx-sy)-v.y;
-      float haze=exp(-abs(dx)*3.-abs(wave)*14.);
-      vec3 veil=vec3(.42,.082,.2)*haze*rays+vec3(.42,.19,.25)*hot;
-      veil+=vec3(.54,.16,.36)*exp(-abs(wave)*71.-abs(dx)*2.7)*smoothstep(.25,.66,abs(q.x));
-      vec3 aurora=(glow*edge*(1.37-.37*wide)+veil)*smoothstep(.0,1.34,age)+
+      float sy=clockTime*.38;
+      float mid=mix(.605,.636,wide)-.045*smoothstep(.63,1.,aspect)*(1.-wide);
+      vec2 q=vec2(dx*(1.+offset*offset),v.y-mid)/vec2(extent,min(extent,.49));
+      // Each layer drifts independently so the two banks of light separate and meet.
+      vec2 uv=.5+q*vec2(.5,.76923);
+      vec2 flow=vec2(.016*sin(6.*q.y+sy),.011*cos(10.*q.x+sy)+.012*sin(5.*q.x-.71*sy));
+      vec3 veil=texture2D(heart,uv+flow).rgb;
+      float fold=texture2D(heart,uv-flow*.73+vec2(.021*cos(sy),.016*sin(sy))).g;
+      float shine=.72+.28*sin(5.*q.x+sy);
+      float pulse=.6+.4*cos(51.*q.x+37.*q.y+4.*sy);
+      vec3 mist=vec3(.615,.135,.215)*veil.r*(.92+.08*cos(4.*q.y+sy));
+      mist+=vec3(.56,.54,.46)*(veil.g*shine+fold*.56);
+      mist+=vec3(.82,.82,.69)*veil.b*pulse;
+      vec3 aurora=mist*smoothstep(.0,1.28,age)+
         (skyRibbon(az,v.y,.4,.59)+skyRibbon(az,v.y,3.1,.73)*vec3(.65,.77,.94)+
-        .55*skyRibbon(az,v.y,4.7,.49))*(.31+.69*smoothstep(.15,.67,abs(theta)))*smoothstep(0.,.93,age);
+        .55*skyRibbon(az,v.y,4.7,.49))*(.45+.82*smoothstep(.14,.74,abs(theta)))*smoothstep(0.,.93,age);
       float narrow=1.-smoothstep(.56,1.26,aspect);
       float shadowWidth=.34-.067*writing-.07*narrow-.23*max(v.y-.28,0.);
       float shade=(1.-smoothstep(.1,1.54,abs(center)/max(.13,shadowWidth)))*
                   smoothstep(.10,.24,v.y)*(1.-smoothstep(.38,.78,v.y));
       vec3 base=land.rgb*vec3(1.03,.94,.97);
-      base+=land.a*aurora*(1.-.88*shade);
+      base+=land.a*aurora*(1.-.71*shade);
       base=mix(base,vec3(.128,.062,.189),.59*shade);
       float foot=v.y-(.156-.017*writing);
       base+=vec3(.25,.18,.135)*exp(-abs(center)*6.-abs(foot)*49.);
       base*=1.-.37*(1.-smoothstep(.0,.14,v.y));
-      return min(base,vec3(.97,.89,.98));
+      return min(base,vec3(.86))+.14*(1.-exp(-max(base-.86,vec3(0.))*7.14));
     }
     void main(){
       vec3 light=texture2D(a,v).rgb*.23+texture2D(b,v).rgb*.35+texture2D(c,v).rgb*.46+texture2D(d,v).rgb*.54;
