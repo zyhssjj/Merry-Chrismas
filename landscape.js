@@ -3,8 +3,10 @@ import * as T from './assets/three.module.js';
 // A low horizon, a separate moving aurora, and a field of reflected light.
 export async function makeLandscape(scene, uniforms) {
   const loader=new T.TextureLoader();
-  const [night,winter]=await Promise.all(['nocturne','winter'].map(key=>loader.loadAsync('./assets/'+key+'.webp')));
+  const [night,winter,heart]=await Promise.all(['nocturne','polar','aurora'].map(key=>loader.loadAsync('./assets/'+key+'.webp')));
+  winter.wrapS=T.RepeatWrapping;
   uniforms.winter.value=winter;
+  uniforms.heart.value=heart;
   const sky = new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     depthWrite:false, depthTest:false,
     uniforms:{...uniforms, night:{value:night}},
@@ -62,32 +64,53 @@ export function makePipeline(renderer, scene, camera, shared) {
     }`);
   const finish=pass({...shared,src:{value:frame.texture},a:{value:halo[0].texture},b:{value:halo[1].texture},
     c:{value:halo[2].texture},d:{value:halo[3].texture}},`
-    varying vec2 v;uniform sampler2D src,a,b,c,d,winter;
-    uniform float burst,aspect,clockTime,lit,impact,t,writing;
+    varying vec2 v;uniform sampler2D src,a,b,c,d,winter,heart;
+    uniform float burst,aspect,clockTime,lit,impact,t,writing,yaw;
     // Thin lower edge and soft vertical rays of a folded auroral curtain.
-    vec3 curtain(float x,float y,float offset,float phase){
-      float s=clockTime*.22+phase;
-      float u=x+.021*sin(8.*x+s);
-      float fold=sin(u*15.+s)+.44*sin(u*30.-s*.75);
-      float rim=offset-.92*u+.044*fold+.014*sin(7.*u+s);
+    vec3 skyRibbon(float az,float y,float phase,float height){
+      float w=clockTime*.17+phase;
+      float fold=sin(az*5.+w)+.36*cos(az*13.-w);
+      float rim=height+.14*sin(az*3.+phase)+.067*fold+.07*cos(2.*az-w);
       float h=y-rim;
-      float rays=.69+.18*sin(73.*u+4.*fold+s)+.08*sin(216.*u+9.*fold)+.05*cos(391.*u+s);
-      float taper=smoothstep(-.13,.21,x)*(1.-smoothstep(.30,.59,x));
-      float glow=exp(-abs(h)*12.);
-      float band=exp(-abs(h)*74.);
-      float fan=exp(-max(0.,h)*8.7)*smoothstep(-.015,.028,h);
-      return taper*(vec3(.22,.055,.115)*glow+
-        vec3(.32,.23,.27)*band*(.55+.38*sin(26.*u-s))+
-        vec3(.31,.112,.236)*fan*rays);
+      float beams=.65+.23*sin(az*131.+fold*4.+w)+.12*cos(az*337.+fold*12.);
+      float fade=.56+.44*cos(2.*az+phase);
+      return fade*(vec3(.26,.064,.13)*exp(-abs(h)*13.)+
+         vec3(.24,.125,.17)*exp(-abs(h)*69.)+
+         vec3(.34,.17,.31)*smoothstep(-.01,.03,h)*exp(-max(h,0.)*8.)*beams);
     }
     vec3 winterLight(){
-      float width=min(1.,.22+.49*aspect);
-      vec4 land=texture2D(winter,vec2(.5+(v.x-.5)*width,v.y));
-      float age=t-impact;
-      vec3 aurora=curtain(v.x,v.y,.685,0.)*smoothstep(0.,.83,age)
-                 +curtain(1.-v.x,v.y,.571,3.4)*smoothstep(.24,1.36,age)*.89
-                 +curtain(v.x,v.y,.492,1.7)*smoothstep(.53,1.93,age)*.59;
       float center=(v.x-.5)*aspect;
+      float az=atan(center*1.01905)-yaw;
+      float theta=atan(sin(az),cos(az));
+      float height=.5+(v.y-.5)*mix(1.,cos(atan(center*1.01905)),.26);
+      vec4 land=texture2D(winter,vec2(.5+az/6.2831853,height));
+      float age=t-impact;
+      float wide=smoothstep(.57,1.49,aspect);
+      float extent=min(.44,aspect*mix(.418,.33,wide));
+      float offset=min(.51,aspect*mix(.278,.295,wide));
+      float dx=theta+atan(offset*1.01905);
+      float sy=clockTime*.47;
+      float mid=mix(.643,.666,wide)-.054*smoothstep(.60,.94,aspect)*(1.-wide);
+      vec2 q=vec2(dx*(1.+offset*offset),v.y-mid)/extent;
+      q=mat2(.968,.25,-.25,.968)*q;
+      q.y*=1.16;
+      q.x+=.12*q.y+.018*sin(9.*q.y+sy);
+      q.y+=.065*sin(6.2*q.x+.6)+.012*sin(10.*q.x+sy)+.007*cos(19.*q.x-sy);
+      vec2 uv=.5+q;
+      vec3 mask=texture2D(heart,uv).rgb;
+      float edge=1.-smoothstep(.427,.5,max(abs(q.x),abs(q.y)));
+      float rays=.86+.105*cos(147.*q.x-15.*q.y+sy)+.055*sin(281.*q.x-23.*q.y-sy);
+      float pulse=1.+.13*sin(8.*q.y+sy*2.)+.15*cos(13.*q.x-sy);
+      float hot=exp(-length((q-vec2(-.33,-.14))*vec2(4.,6.)));
+      vec3 glow=mask.r*vec3(1.38,.48,.79)*rays*pulse+mask.r*mask.r*vec3(.65,.67,.51);
+      glow+=mask.g*vec3(1.,.81,.88)*(.81+.42*sin(73.*q.x+sy*3.))+mask.b*vec3(1.,.52,.3);
+      float wave=mid+.44*dx+.029*sin(15.*dx+sy)+.012*sin(29.*dx-sy)-v.y;
+      float haze=exp(-abs(dx)*3.-abs(wave)*14.);
+      vec3 veil=vec3(.42,.082,.2)*haze*rays+vec3(.42,.19,.25)*hot;
+      veil+=vec3(.54,.16,.36)*exp(-abs(wave)*71.-abs(dx)*2.7)*smoothstep(.25,.66,abs(q.x));
+      vec3 aurora=(glow*edge*(1.37-.37*wide)+veil)*smoothstep(.0,1.34,age)+
+        (skyRibbon(az,v.y,.4,.59)+skyRibbon(az,v.y,3.1,.73)*vec3(.65,.77,.94)+
+        .55*skyRibbon(az,v.y,4.7,.49))*(.31+.69*smoothstep(.15,.67,abs(theta)))*smoothstep(0.,.93,age);
       float narrow=1.-smoothstep(.56,1.26,aspect);
       float shadowWidth=.34-.067*writing-.07*narrow-.23*max(v.y-.28,0.);
       float shade=(1.-smoothstep(.1,1.54,abs(center)/max(.13,shadowWidth)))*
@@ -95,7 +118,7 @@ export function makePipeline(renderer, scene, camera, shared) {
       vec3 base=land.rgb*vec3(1.03,.94,.97);
       base+=land.a*aurora*(1.-.88*shade);
       base=mix(base,vec3(.128,.062,.189),.59*shade);
-      float foot=v.y-(.156+.032*writing);
+      float foot=v.y-(.156-.017*writing);
       base+=vec3(.25,.18,.135)*exp(-abs(center)*6.-abs(foot)*49.);
       base*=1.-.37*(1.-smoothstep(.0,.14,v.y));
       return min(base,vec3(.97,.89,.98));
