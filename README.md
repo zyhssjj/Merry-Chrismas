@@ -4,7 +4,7 @@
 
 例如打开 `https://zyhssjj.github.io/Merry-Chrismas/create/?name=小星星`，页面会显示“送给小星星的圣诞星光”。名字只存在于该网址及访问者的浏览器里，分享给不同人时，互不影响。
 
-[固定的陈淑仪网页](https://zyhssjj.github.io/Merry-Chrismas/) 由本仓库的 `gh-pages` 分支发布。更新 `main` 分支不会改变固定版。
+[打开制作页](https://zyhssjj.github.io/Merry-Chrismas/create/)。树顶点亮后，按住鼠标或用手指左右拖动，即可环绕圣诞树欣赏雪山与极光。双击画面回到爱心极光。
 
 本地预览时，在仓库目录运行 `python -m http.server 8080 --bind 127.0.0.1`，然后访问 `http://127.0.0.1:8080/`。
 

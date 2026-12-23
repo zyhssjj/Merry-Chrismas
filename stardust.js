@@ -13,7 +13,7 @@ const vertex=`
 attribute vec3 other,tint;
 attribute vec4 info;
 uniform float clockTime, t, aspect, ratio, pitch, inside, progress, burst, travel, writing, energy;
-uniform float impact;
+uniform float impact,yaw;
 varying vec3 hue;
 varying float blur,angle,stretch,flare;
 const float TAU=6.2831853;
@@ -78,7 +78,7 @@ function path(f){
 
 export function makeTree(scene,u,small){
   const leaves=new Cloud(),ribbon=new Cloud(),filling=new Cloud();
-  const count=small?16800:27000;
+  const count=small?22200:36500;
   for(let i=0;i<count;i++){
     const tier=Math.floor((1-Math.sqrt(rand()))*13);
     const armCount=9+Math.floor(9*(1-tier/13));
@@ -108,6 +108,7 @@ export function makeTree(scene,u,small){
     power*=smoothstep(arrive,arrive+.35,t)*(.20+.55*q)*(.76+.24*late);
     power*=mix(1.,late,b)*(.97+energy*.21+burst*.78);
     power*=1.-.76*inside;
+    power*=1.-.25*energy*smoothstep(.5,1.,a)*smoothstep(.7,1.25,aspect);
     maxD=13.;
     if(size>8.){flare=sparkle*.7;power*=1.18;}
   `);
@@ -119,12 +120,12 @@ export function makeTree(scene,u,small){
     float age=t-(2.+a*3.76);
     float q=smoothstep(0.,.18,age);
     p+=vec3(cos(seed*86.),sin(seed*57.),0.)*(1.-q)*.22;
-    float front=smoothstep(-1.,1.4,p.z);
+    float front=smoothstep(-1.,1.4,p.x*sin(yaw)+p.z*cos(yaw));
     power*=(1.-.55*smoothstep(.76,1.,a))*smoothstep(-.02,.05,age)*(.29+.45*front)*(.55+.39*progress+.48*burst);
     power*=1.-.59*inside;
     maxD=7.;
   `);
-  for(let i=0;i<(small?4000:7200);i++){
+  for(let i=0;i<(small?4800:8800);i++){
     const f=rand(),end=path(f),ang=rand()*tau;
     const r=range(4,12);
     filling.add([Math.cos(ang)*r,end[1]+signed()*6,Math.sin(ang)*r],
@@ -384,7 +385,7 @@ export function makeWinterAir(scene,u,small){
   const material=new T.ShaderMaterial({
     uniforms:u,transparent:true,blending:T.AdditiveBlending,depthTest:false,depthWrite:false,
     vertexShader:`
-      uniform float lit,ratio,clockTime,t,impact,aspect;
+      uniform float lit,ratio,clockTime,t,impact,aspect,yaw;
       varying vec3 brightness;
       varying float snow;
       void main(){
@@ -393,6 +394,7 @@ export function makeWinterAir(scene,u,small){
         float time=clockTime;
         float radius;
         snow=step(${stars}.0,float(gl_VertexID));
+        uv.x=fract(uv.x+yaw/6.2831853*floor(6.28/max(.3,aspect)+.5));
         if(snow>.5){
           float fall=.026+.054*seed;
           uv.y=fract(uv.y-fall*time);
