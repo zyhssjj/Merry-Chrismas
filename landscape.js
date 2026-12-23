@@ -130,7 +130,7 @@ export function makePipeline(renderer, scene, camera, shared) {
       // Composite the snow after Bloom so it cannot drown out the stardust.
       if(lit>.5){
         vec3 snow=winterLight();
-        
+
         float wy=(v.y-.5)*viewHeight+viewY;
         float wx=(v.x-.5)*aspect*viewHeight;
         float treeH=clamp(wy/11.2,0.,1.);
@@ -138,7 +138,7 @@ export function makePipeline(renderer, scene, camera, shared) {
         float radius=3.62*(1.-treeH)*(.85+.15*smoothstep(.15,.7,tier));
         float silhouette=(1.-smoothstep(radius*.76,radius+.12,abs(wx)))*
           smoothstep(-.08,.14,wy)*(1.-smoothstep(10.9,11.3,wy));
-        snow*=1.-.59*silhouette*smoothstep(impact,impact+.38,t);
+        snow*=1.-.24*silhouette*smoothstep(impact,impact+.38,t);
         col+=snow*(1.-col);
       }
       col*=1.-.42*dot(v-.5,v-.5);

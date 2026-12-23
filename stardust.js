@@ -134,7 +134,7 @@ export function makeTree(scene,u,small){
     void main(){
       float r=length(gl_PointCoord*2.-1.);
       float alpha=exp(-r*r*3.7)*(1.-smoothstep(.65,1.,r));
-      gl_FragColor=vec4(vec3(.37,.013,.075),alpha*clamp(hue.r*2.6,0.,.62));
+      gl_FragColor=vec4(vec3(.56,.075,.20),alpha*clamp(hue.r*1.7,0.,.38));
     }
   `;
   const extra=new Cloud();
