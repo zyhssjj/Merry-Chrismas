@@ -13,48 +13,12 @@ uniforms.impact.value=IMPACT;
 uniforms.winter={value:null};
 uniforms.lit={value:0};
 let renderer,pipeline,tree,fireworks,name;
-let selectedName='',ready=false;
+let selectedName='',silent=false;
+let recipient,gifted,shareURL,syncStart;
 let audio,buffer,source,master,origin=0,muted=false,playing=false,loading=false;
 let elapsed=0,pausedAt=null,visualTime=0,last=performance.now(),lastDraw=0;
 const debug=new URLSearchParams(location.search).has('inspect');
 const track=fetch('../assets/music.mp3?v=7').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
-const validName=value=>/^[\p{Script=Han}]{2,4}$/u.test(value.trim());
-const recipient=$('recipient');
-const linkName=new URLSearchParams(location.search).get('name')||'';
-if(validName(linkName))recipient.value=linkName.trim();
-let gifted=validName(linkName);
-if(gifted){
-  $('headline').textContent='送给'+linkName.trim()+'的圣诞星光';
-  document.title='送给'+linkName.trim()+'的圣诞星光';
-  $('make-link').hidden=true;
-  recipient.hidden=true;
-  document.querySelector('label[for="recipient"]').hidden=true;
-}
-function shareURL(name){
-  const url=new URL(location.href);
-  url.searchParams.set('name',name);
-  url.searchParams.delete('inspect');
-  return url.href;
-}
-function syncStart(){
-  const valid=validName(recipient.value);
-  $('start').disabled=!ready||!valid||loading;
-  $('name-hint').textContent=valid?'结尾的星尘会写出「'+recipient.value.trim()+'」':'输入 2～4 个汉字，让星尘写出名字';
-  $('make-link').hidden=gifted||!valid;
-}
-recipient.addEventListener('input',syncStart);
-recipient.addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('start').disabled)begin()});
-syncStart();
-$('copy-link').onclick=async()=>{
-  const url=shareURL(recipient.value.trim());
-  try{
-    await navigator.clipboard.writeText(url);
-    $('copy-link').textContent='已复制，发给对方吧';
-    setTimeout(()=>$('copy-link').textContent='复制专属链接，送给对方',2800);
-  }catch{
-    window.prompt('复制这个专属链接',url);
-  }
-};
 function fit(){
   camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
@@ -102,15 +66,26 @@ function animate(now){
   if(document.hidden||pausedAt!==null)return;
   const dt=Math.min(.09,(now-last)/1000);last=now;
   visualTime+=dt;
-  if(playing)elapsed=Math.max(0,audio.currentTime-origin);
+  if(playing)elapsed=silent?elapsed+dt:Math.max(0,audio.currentTime-origin);
   if((!playing||elapsed>30)&&now-lastDraw<32)return;
   lastDraw=now;
   frame(Math.min(elapsed,30),visualTime);
 }
+async function prepareMusic(){
+  if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
+  await audio.resume();
+  if(!buffer){
+    const data=await track;
+    if(!data)throw Error('Music not loaded');
+    buffer=await audio.decodeAudioData(data.slice(0));
+    master=audio.createGain();master.connect(audio.destination);
+    master.gain.value=muted?0:.85;
+  }
+}
 async function begin(){
-  if(loading||!ready||!validName(recipient.value))return;
+  if(loading||$('start').disabled)return;
   loading=true;
-  syncStart();
+  $('start').disabled=recipient.disabled=true;
   $('start-label').textContent='正在准备音乐';
   try {
     const nextName=recipient.value.trim();
@@ -119,48 +94,45 @@ async function begin(){
       name=makeName(scene,uniforms,small,nextName);
       selectedName=nextName;
     }
-    if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
-    await audio.resume();
-    if(!buffer){
-      const data=await track;
-      if(!data)throw Error('Music not loaded');
-      buffer=await audio.decodeAudioData(data.slice(0));
-      master=audio.createGain();master.connect(audio.destination);
-      master.gain.value=muted?0:.85;
+    if(!silent){
+      let timer;
+      try{
+        await Promise.race([prepareMusic(),new Promise((_,reject)=>{
+          timer=setTimeout(()=>reject(Error('Music timeout')),9000);
+        })]);
+      }catch(error){
+        $('silent').hidden=false;
+        $('error').hidden=false;
+        $('reason').textContent='音乐暂时无法播放，可以静音欣赏或重新加载。';
+        return;
+      }finally{clearTimeout(timer)}
+      if(source){try{source.stop()}catch{}}
+      source=audio.createBufferSource();source.buffer=buffer;source.connect(master);
+      origin=audio.currentTime+.08;source.start(origin);
     }
-    if(source){try{source.stop()}catch{}}
-    source=audio.createBufferSource();source.buffer=buffer;source.connect(master);
-    origin=audio.currentTime+.08;source.start(origin);
     playing=true;elapsed=0;pausedAt=null;
-    if(!gifted)history.replaceState(null,'',shareURL(nextName));
     $('ending').setAttribute('aria-label',nextName+'，圣诞快乐');
     $('intro').classList.add('leaving');$('intro').inert=true;
     $('ending').classList.remove('visible');$('ending').inert=true;
-    $('sound').hidden=false;
+    $('sound').hidden=silent;
   }catch(e){
     console.error(e);$('error').hidden=false;
-    $('reason').textContent='音乐加载失败，请检查网络后重试。';
-  }finally{loading=false;syncStart();$('start-label').textContent='开启圣诞之旅'}
+    $('reason').textContent='画面生成失败，请重新加载。';
+  }finally{loading=recipient.disabled=false;syncStart();$('start-label').textContent=gifted?'开启这份礼物':'预览圣诞之旅'}
 }
+function bindControls(){
+$('silent').onclick=()=>{silent=true;$('error').hidden=true;begin()};
 $('start').onclick=begin;$('replay').onclick=begin;
-$('change-name').onclick=()=>{
+if(!gifted)$('change-name').onclick=()=>{
   if(source){try{source.stop()}catch{}}
   playing=false;elapsed=0;pausedAt=null;
   $('intro').classList.remove('leaving');$('intro').inert=false;$('intro').hidden=false;
   $('ending').classList.remove('visible');$('ending').inert=true;
   $('sound').hidden=true;
-  if(gifted){
-    gifted=false;
-    recipient.hidden=false;
-    document.querySelector('label[for="recipient"]').hidden=false;
-    $('headline').textContent='把圣诞的星光送给你';
-    history.replaceState(null,'',location.pathname);
-    document.title='把圣诞的星光送给你';
-  }
   frame(0,visualTime);
   recipient.focus();recipient.select();
 };
-$('share').onclick=async()=>{
+if(!gifted)$('share').onclick=async()=>{
   const url=shareURL(selectedName);
   try{
     if(navigator.share)await navigator.share({title:'送给'+selectedName+'的圣诞星光',url});
@@ -178,7 +150,10 @@ document.addEventListener('visibilitychange',()=>{
   if(audio)document.hidden?audio.suspend():audio.resume();
   last=performance.now();
 });
-async function init(){
+}
+export async function init(ui){
+  ({recipient,gifted,shareURL,syncStart}=ui);
+  bindControls();
   renderer=new T.WebGLRenderer({canvas:$('scene'),powerPreference:'high-performance',antialias:false});
   pipeline=makePipeline(renderer,scene,camera,uniforms);
   fit();window.addEventListener('resize',fit);
@@ -192,8 +167,6 @@ async function init(){
     get time(){return elapsed},get view(){return {pos:camera.position.toArray(),pitch:camera.rotation.x,peak:uniforms.burst.value,lit:uniforms.lit.value,audio:audio?.state,seconds:buffer?.duration,name:selectedName}},
     seek(t){pausedAt=t;elapsed=t;$('intro').hidden=true;frame(t,t);},
   };
-  ready=true;syncStart();$('start-label').textContent='开启圣诞之旅';
+
   requestAnimationFrame(animate);
 }
-init().catch(e=>{console.error(e);$('error').hidden=false});
-

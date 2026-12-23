@@ -36,3 +36,7 @@ small{font-size:11px;color:#efe5f2b3;margin-top:18px;letter-spacing:.14em}
 #error button{display:block;margin:12px auto;border:1px solid #fff6;padding:6px 18px;border-radius:25px}
 @media(max-height:620px){#ending p{top:84%}h1{margin:8px 0 14px}small{margin-top:12px}#name-hint{margin:6px 0 12px}}
 @media(max-width:360px){h1{font-size:21px}}
+
+#retry{margin-top:12px;border:1px solid #fff6;padding:9px 20px;border-radius:24px}
+#status{margin:0 15px;text-align:center}
+#intro{overflow:auto;justify-content:safe center}
