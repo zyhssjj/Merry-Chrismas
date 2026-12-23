@@ -106,12 +106,48 @@ export function makeTree(scene,u,small){
     p.xz=spin((1.-q)*.32)*p.xz;
     p.y+=sin(seed*831.+clockTime)*.023;
     power*=smoothstep(arrive,arrive+.35,t)*(.20+.55*q)*(.76+.24*late);
-    power*=mix(1.,late,b)*(.97+energy*.21+burst*.78);
+    power*=mix(1.,late,b)*(.97+energy*mix(.62,.27,smoothstep(.7,1.25,aspect))+burst*.78);
     power*=1.-.76*inside;
     power*=1.-.25*energy*smoothstep(.5,1.,a)*smoothstep(.7,1.25,aspect);
+    color=mix(color,color*vec3(1.,.34,.63),energy*.78);
+    minD=mix(1.35,1.75,energy);
     maxD=13.;
     if(size>8.){flare=sparkle*.7;power*=1.18;}
   `);
+
+  // Rose boughs provide opaque color underneath the luminous points after sunrise.
+  // A separate particle layer preserves the night choreography.
+  const day=new Cloud();
+  const oldState=state;
+  for(let i=0;i<count;i++){
+    const p=leaves.p.slice(i*3,i*3+3);
+    day.add(p,[0,0,0],[.42,.018,.105],range(3.1,6.2),p[1]/11.2,0);
+  }
+  const boughs=day.mount(scene,u,`
+    power*=smoothstep(impact,impact+.65,t)*(.57+.43*blink);
+    minD=2.8;maxD=7.;
+  `);
+  boughs.renderOrder=-1;
+  boughs.material.blending=T.NormalBlending;
+  boughs.material.fragmentShader=`
+    varying vec3 hue;varying float blur,angle,stretch,flare;
+    void main(){
+      float r=length(gl_PointCoord*2.-1.);
+      float alpha=exp(-r*r*3.7)*(1.-smoothstep(.65,1.,r));
+      gl_FragColor=vec4(vec3(.37,.013,.075),alpha*clamp(hue.r*2.6,0.,.62));
+    }
+  `;
+  const extra=new Cloud();
+  for(let i=0;i<count;i+=2){
+    const p=leaves.p.slice(i*3,i*3+3);
+    p[0]+=signed()*.055;p[1]+=signed()*.06;p[2]+=signed()*.055;
+    extra.add(p,[0,0,0],i%12===0?[1.,.88,.82]:[1.,.16,.40],range(1.6,3.6));
+  }
+  extra.mount(scene,u,`
+    power*=smoothstep(impact,impact+.48,t)*mix(.71,.42,smoothstep(.7,1.25,aspect));
+    minD=1.6;maxD=5.;
+  `);
+  state=oldState;
   for(let i=0;i<6100;i++){
     const f=rand(),p=path(f),s=rand()<.74?.038:.24;
     ribbon.add(p.map(v=>v+signed()*s),[0,0,0],choose([white,white,[1,.85,.72],[1,.73,.85]]),range(1.4,4.9),f,s);

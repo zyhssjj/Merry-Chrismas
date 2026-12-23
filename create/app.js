@@ -1,6 +1,6 @@
 import * as T from '../assets/three.module.js';
-import {makeLandscape,makePipeline} from './landscape.js?v=14';
-import {makeSky,makeFireworks,makeName,makeTree,makeWinterAir,IMPACT} from './stardust.js?v=14';
+import {makeLandscape,makePipeline} from './landscape.js?v=15';
+import {makeSky,makeFireworks,makeName,makeTree,makeWinterAir,IMPACT} from './stardust.js?v=15';
 
 const $=id=>document.getElementById(id);
 const small=Math.min(innerWidth,innerHeight)<650;
