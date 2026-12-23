@@ -7,17 +7,21 @@
   <meta name="description" content="给你一棵用星光点亮的圣诞树。">
   <title>把圣诞的星光送给你</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52' fill='pink'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=9">
+  <link rel="stylesheet" href="./style.css?v=10">
 </head>
 <body>
   <main id="experience">
     <canvas id="scene" aria-label="星光沿着螺旋轨迹点亮圣诞树"></canvas>
     <section id="intro">
       <div class="diamond" aria-hidden="true">✧</div>
-      <h1>把圣诞的星光送给你</h1>
+      <h1 id="headline">把圣诞的星光送给你</h1>
       <label for="recipient">让星光写出谁的名字</label>
       <input id="recipient" type="text" autocomplete="off" maxlength="8" placeholder="输入 2～4 个汉字" aria-describedby="name-hint">
       <small id="name-hint">名字会在圣诞树上方，由星尘慢慢聚成</small>
+      <div id="make-link" hidden>
+        <button id="copy-link" type="button">复制专属链接，送给对方</button>
+        <small id="share-hint">对方打开链接后，点击播放就能看到自己的名字</small>
+      </div>
       <button id="start" disabled><span id="start-label">正在收集星光</span></button>
       <small>建议打开声音，戴上耳机</small>
     </section>
@@ -32,6 +36,6 @@
     </section>
     <div id="error" hidden><span id="reason">画面加载失败，请用支持 WebGL 2 的浏览器打开。</span><button onclick="location.reload()">重新加载</button></div>
   </main>
-  <script type="module" src="./app.js?v=9"></script>
+  <script type="module" src="./app.js?v=10"></script>
 </body>
 </html>
