@@ -1,0 +1,13 @@
+{
+  "cue": 21.467,
+  "sourceStart": 0,
+  "duration": 36,
+  "method": "strongest spectral onset in user-specified transition window, 20.3–21.7 seconds",
+  "visualImpact": 21.678,
+  "visualDuration": 30,
+  "softenStart": 29.75,
+  "softenEnd": 31.25,
+  "tailGain": 0.38,
+  "fadeOutStart": 32,
+  "fadeOutEnd": 36
+}
