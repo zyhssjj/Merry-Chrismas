@@ -109,7 +109,7 @@ export function makeTree(scene,u,small){
     power*=mix(1.,late,b)*(.97+energy*mix(.62,.27,smoothstep(.7,1.25,aspect))+burst*.78);
     power*=1.-.76*inside;
     power*=1.-.25*energy*smoothstep(.5,1.,a)*smoothstep(.7,1.25,aspect);
-    color=mix(color,color*vec3(1.,.34,.63),energy*.78);
+    color=mix(color,color*vec3(1.,.19,.43),energy*.91);
     minD=mix(1.35,1.75,energy);
     maxD=13.;
     if(size>8.){flare=sparkle*.7;power*=1.18;}
@@ -156,6 +156,10 @@ export function makeTree(scene,u,small){
     float age=t-(2.+a*3.76);
     float q=smoothstep(0.,.18,age);
     p+=vec3(cos(seed*86.),sin(seed*57.),0.)*(1.-q)*.22;
+    float spinTime=max(0.,clockTime-impact);
+    p.xz=spin(spinTime*.34*energy)*p.xz;
+    float stream=pow(.5+.5*sin(a*TAU*8.-spinTime*3.4),8.);
+    power*=1.+energy*(.14+.46*stream);
     float front=smoothstep(-1.,1.4,p.x*sin(yaw)+p.z*cos(yaw));
     power*=(1.-.55*smoothstep(.76,1.,a))*smoothstep(-.02,.05,age)*(.29+.45*front)*(.55+.39*progress+.48*burst);
     power*=1.-.59*inside;

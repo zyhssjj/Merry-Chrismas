@@ -1,6 +1,6 @@
 import * as T from '../assets/three.module.js';
-import {makeLandscape,makePipeline} from './landscape.js?v=15';
-import {makeSky,makeFireworks,makeName,makeTree,makeWinterAir,IMPACT} from './stardust.js?v=15';
+import {makeLandscape,makePipeline} from './landscape.js?v=16';
+import {makeSky,makeFireworks,makeName,makeTree,makeWinterAir,IMPACT} from './stardust.js?v=16';
 
 const $=id=>document.getElementById(id);
 const small=Math.min(innerWidth,innerHeight)<650;
@@ -8,7 +8,7 @@ const scene=new T.Scene(), camera=new T.PerspectiveCamera(54,1,.06,260);
 const smooth=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 const lerp=T.MathUtils.lerp;
 const uniforms={};
-for (const key of 'clockTime t aspect ratio pitch inside progress burst travel writing energy impact yaw'.split(' ')) uniforms[key]={value:0};
+for (const key of 'clockTime t aspect ratio pitch inside progress burst travel writing energy impact yaw viewHeight viewY'.split(' ')) uniforms[key]={value:0};
 uniforms.impact.value=IMPACT;
 uniforms.winter={value:null};
 uniforms.heart={value:null};
@@ -82,6 +82,7 @@ function frame(t,now){
   const radius=lerp(height*(1-enter),endHeight,back)/unit;
   camera.position.set(radius*Math.sin(yaw),y,radius*Math.cos(yaw));
   camera.rotation.set(pitch,yaw,0,'YXZ');
+  U.viewHeight.value=radius*unit;U.viewY.value=y;
   const flashWidth=t<IMPACT ? .037 : .128;
   const flash=Math.exp(-(((t-IMPACT)/flashWidth)**2));
   const energy=smooth(IMPACT-.035,IMPACT+.09,t);

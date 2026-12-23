@@ -65,7 +65,7 @@ export function makePipeline(renderer, scene, camera, shared) {
   const finish=pass({...shared,src:{value:frame.texture},a:{value:halo[0].texture},b:{value:halo[1].texture},
     c:{value:halo[2].texture},d:{value:halo[3].texture}},`
     varying vec2 v;uniform sampler2D src,a,b,c,d,winter,heart;
-    uniform float burst,aspect,clockTime,lit,impact,t,writing,yaw;
+    uniform float burst,aspect,clockTime,lit,impact,t,writing,yaw,viewHeight,viewY;
     // Thin lower edge and soft vertical rays of a folded auroral curtain.
     vec3 skyRibbon(float az,float y,float phase,float height){
       float w=clockTime*.17+phase;
@@ -130,6 +130,15 @@ export function makePipeline(renderer, scene, camera, shared) {
       // Composite the snow after Bloom so it cannot drown out the stardust.
       if(lit>.5){
         vec3 snow=winterLight();
+        
+        float wy=(v.y-.5)*viewHeight+viewY;
+        float wx=(v.x-.5)*aspect*viewHeight;
+        float treeH=clamp(wy/11.2,0.,1.);
+        float tier=fract(treeH*13.);
+        float radius=3.62*(1.-treeH)*(.85+.15*smoothstep(.15,.7,tier));
+        float silhouette=(1.-smoothstep(radius*.76,radius+.12,abs(wx)))*
+          smoothstep(-.08,.14,wy)*(1.-smoothstep(10.9,11.3,wy));
+        snow*=1.-.59*silhouette*smoothstep(impact,impact+.38,t);
         col+=snow*(1.-col);
       }
       col*=1.-.42*dot(v-.5,v-.5);
