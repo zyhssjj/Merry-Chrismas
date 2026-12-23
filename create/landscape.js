@@ -3,7 +3,7 @@ import * as T from '../assets/three.module.js';
 // A low horizon, a separate moving aurora, and a field of reflected light.
 export async function makeLandscape(scene, uniforms) {
   const loader=new T.TextureLoader();
-  const [night,winter,heart]=await Promise.all(['nocturne','polar','aurora'].map(key=>loader.loadAsync('../assets/'+key+'.webp'+(key==='aurora'?'?v=13':''))));
+  const [night,winter,heart]=await Promise.all(['nocturne','polar','aurora'].map(key=>loader.loadAsync('../assets/'+key+'.webp'+(key==='aurora'?'?v=14':''))));
   winter.wrapS=T.RepeatWrapping;
   uniforms.winter.value=winter;
   uniforms.heart.value=heart;
@@ -86,12 +86,12 @@ export function makePipeline(renderer, scene, camera, shared) {
       vec4 land=texture2D(winter,vec2(.5+az/6.2831853,height));
       float age=t-impact;
       float wide=smoothstep(.57,1.49,aspect);
-      float extent=min(.58,aspect*.54);
-      float offset=min(.51,aspect*.273);
+      float extent=min(.79,aspect*.68);
+      float offset=min(.49,aspect*.252);
       float dx=theta+atan(offset*1.01905);
       float sy=clockTime*.38;
-      float mid=mix(.605,.636,wide)-.045*smoothstep(.63,1.,aspect)*(1.-wide);
-      vec2 q=vec2(dx*(1.+offset*offset),v.y-mid)/vec2(extent,min(extent,.49));
+      float mid=mix(.584,.62,wide)-.041*smoothstep(.63,1.,aspect)*(1.-wide);
+      vec2 q=vec2(dx*(1.+offset*offset),v.y-mid)/vec2(extent,mix(.389,.67,wide));
       // Each layer drifts independently so the two banks of light separate and meet.
       vec2 uv=.5+q*vec2(.5,.76923);
       vec2 flow=vec2(.016*sin(6.*q.y+sy),.011*cos(10.*q.x+sy)+.012*sin(5.*q.x-.71*sy));
@@ -99,19 +99,24 @@ export function makePipeline(renderer, scene, camera, shared) {
       float fold=texture2D(heart,uv-flow*.73+vec2(.021*cos(sy),.016*sin(sy))).g;
       float shine=.72+.28*sin(5.*q.x+sy);
       float pulse=.6+.4*cos(51.*q.x+37.*q.y+4.*sy);
-      vec3 mist=vec3(.615,.135,.215)*veil.r*(.92+.08*cos(4.*q.y+sy));
-      mist+=vec3(.56,.54,.46)*(veil.g*shine+fold*.56);
-      mist+=vec3(.82,.82,.69)*veil.b*pulse;
-      vec3 aurora=mist*smoothstep(.0,1.28,age)+
+      vec3 mist=vec3(.35,.152,.168)*veil.r*(.88+.08*cos(4.*q.y+sy));
+      mist+=vec3(.33,.31,.25)*(veil.g*shine+fold*.48);
+      mist+=vec3(.70,.625,.55)*veil.b*pulse;
+      vec3 aurora=mist*mix(1.13,.88,wide)*smoothstep(.0,1.28,age)+
         (skyRibbon(az,v.y,.4,.59)+skyRibbon(az,v.y,3.1,.73)*vec3(.65,.77,.94)+
-        .55*skyRibbon(az,v.y,4.7,.49))*(.45+.82*smoothstep(.14,.74,abs(theta)))*smoothstep(0.,.93,age);
+        .55*skyRibbon(az,v.y,4.7,.49))*(.30+.68*smoothstep(.14,.74,abs(theta)))*smoothstep(0.,.93,age);
       float narrow=1.-smoothstep(.56,1.26,aspect);
       float shadowWidth=.34-.067*writing-.07*narrow-.23*max(v.y-.28,0.);
       float shade=(1.-smoothstep(.1,1.54,abs(center)/max(.13,shadowWidth)))*
                   smoothstep(.10,.24,v.y)*(1.-smoothstep(.38,.78,v.y));
-      vec3 base=land.rgb*vec3(1.03,.94,.97);
-      base+=land.a*aurora*(1.-.71*shade);
-      base=mix(base,vec3(.128,.062,.189),.59*shade);
+      // Grade the snow and high clouds into the same rose palette.
+      vec3 snow=land.rgb*vec3(1.12,.93,.91);
+      float level=dot(land.rgb,vec3(.55,.35,.10));
+      vec3 rose=vec3(.217,.068,.168)+level*vec3(.92,.56,.66);
+      vec3 base=mix(snow,rose,land.a);
+      base+=land.a*vec3(.065,.012,.014)*smoothstep(.2,.8,height);
+      base+=land.a*aurora*(1.-mix(.24,.73,wide)*shade);
+      base=mix(base,vec3(.333,.125,.235),.57*shade);
       float foot=v.y-(.156-.017*writing);
       base+=vec3(.25,.18,.135)*exp(-abs(center)*6.-abs(foot)*49.);
       base*=1.-.37*(1.-smoothstep(.0,.14,v.y));
