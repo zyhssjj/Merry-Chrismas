@@ -321,21 +321,22 @@ export function makeFireworks(scene,u,small){
   return time=>bursts.forEach(update=>update(time));
 }
 
-export async function makeName(scene,u,small){
-  await document.fonts.load('700 160px Gift','陈淑仪');
+export function makeName(scene,u,small,recipient){
+  const chars=Array.from(recipient);
   const canvas=document.createElement('canvas');
   const w=canvas.width=660,h=canvas.height=220;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  ctx.font='700 173px Gift';ctx.fillStyle='white';ctx.textAlign='center';
-  const chars=[...'陈淑仪'];
+  const cell=Math.min(190,600/chars.length);
+  ctx.font=`700 ${Math.min(173,cell*.95)}px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif`;
+  ctx.fillStyle='white';ctx.textAlign='center';
   chars.forEach((s,i)=>{
     const m=ctx.measureText(s);
-    ctx.fillText(s,140+190*i,110+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
+    ctx.fillText(s,(w-cell*chars.length)/2+cell*(i+.5),110+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
   });
   const mask=ctx.getImageData(0,0,w,h).data;
   const dust=new Cloud();
-  const N=small?5500:8400;
-  for(let i=0;i<N;){
+  const N=Math.round((small?5500:8400)*chars.length/3);
+  for(let i=0,tries=0;i<N&&tries<N*80;tries++){
     const x=rand()*w,y=rand()*h;
     if(mask[(Math.floor(y)*w+Math.floor(x))*4+3]<125)continue;
     const k=Math.sin(x*.165+y*.067)+Math.cos(y*.265-x*.079)+.36*Math.cos(x*.43);

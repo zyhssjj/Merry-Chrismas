@@ -1,17 +1,13 @@
 # 星光圣诞树
 
-打开 [原版圣诞树](https://zyhssjj.github.io/Merry-Chrismas/) 会播放固定的「陈淑仪」版本。打开 [自定义名字版](https://zyhssjj.github.io/Merry-Chrismas/create/) 可以输入 2～4 个汉字，结尾星尘会写出输入的名字。自定义版片尾可重播、换名字和分享专属链接。
+本仓库的 `main` 分支是可自定义名字的源码。打开仓库页面会看到名字输入框，输入 2～4 个汉字后，结尾的星尘会写出这个名字。用户还可以分享带名字参数的链接。
 
-自定义名字的分享链接格式如下。姓名作为网址参数保存，打开链接后仍需点击播放以启用音乐。
+[固定的陈淑仪网页](https://zyhssjj.github.io/Merry-Chrismas/) 由本仓库的 `gh-pages` 分支发布。这个网址会一直显示“陈淑仪”，更新 `main` 分支不会改变它。
 
-`https://zyhssjj.github.io/Merry-Chrismas/create/?name=小星星`
+`main` 分支根目录的源码用于自定义版。本地预览时，在仓库目录运行 `python -m http.server 8080 --bind 127.0.0.1`，然后访问 `http://127.0.0.1:8080/`。
 
-画面约 30 秒。第 21.678 秒，圣诞树点亮，天空转为粉色雪景。音乐在画面完成后继续轻声播放几秒，再逐渐淡出。手机和电脑均可访问。
+网站上的名字保存在访问者当前网页的网址参数里，例如 `?name=小星星`。它只改变当前浏览器的展示。分享这个网址后，对方打开页面会预填该名字，再点击播放就能看到对应的粒子字形。各访客的输入互不影响。
 
-## 部署
-
-本仓库根目录是固定版，`create` 目录是自定义版，两者共用 `assets` 中的背景和配乐。在 [GitHub Pages 设置](https://github.com/zyhssjj/Merry-Chrismas/settings/pages) 中将 Source 设为 Deploy from a branch，Branch 选择 `main`，目录选择 `/ (root)`，然后保存。向 main 推送更新后可以在 [Actions](https://github.com/zyhssjj/Merry-Chrismas/actions) 查看部署状态。
-
-本地预览时，在仓库根目录运行 `python -m http.server 8080 --bind 127.0.0.1`，分别访问 `http://127.0.0.1:8080/` 和 `http://127.0.0.1:8080/create/`。
+画面约 30 秒。第 21.678 秒圣诞树点亮，天空转成粉色雪景。音乐在画面完成后轻声续播几秒，再逐渐淡出。
 
 配乐来自原项目提供的音频片段。公开传播或在其他平台发布前，请确认音乐使用授权。
