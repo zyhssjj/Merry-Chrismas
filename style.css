@@ -15,6 +15,9 @@ h1{font:400 clamp(25px,4vw,48px)/1.6 'Songti SC','SimSun',serif;letter-spacing:.
 #recipient:focus{border-color:#fff3fb;box-shadow:0 0 16px #ffaad777}
 #recipient::placeholder{color:#e6cad9a6;font-size:13px}
 #name-hint{margin:10px 0 22px;color:#f4daeaad}
+#make-link{display:flex;flex-direction:column;align-items:center;gap:6px;margin:-10px 0 18px}
+#copy-link{padding:8px 14px;border:1px solid #ffe4f477;border-radius:18px;background:#ffd5ec1a;font-size:12px;letter-spacing:.08em}
+#share-hint{margin:0;text-align:center}
 #start{border-radius:50px;border:1px solid #ffdfef88;padding:14px 31px;letter-spacing:.22em;font-size:14px;background:#ffaeda0e;backdrop-filter:blur(9px);box-shadow:0 0 35px #ffb5dc15,inset 0 0 12px #ffcde920}
 #start:hover{background:#ffd7ed24}
 #start:disabled{opacity:.55}

@@ -22,14 +22,39 @@ const validName=value=>/^[\p{Script=Han}]{2,4}$/u.test(value.trim());
 const recipient=$('recipient');
 const linkName=new URLSearchParams(location.search).get('name')||'';
 if(validName(linkName))recipient.value=linkName.trim();
+let gifted=validName(linkName);
+if(gifted){
+  $('headline').textContent='送给'+linkName.trim()+'的圣诞星光';
+  document.title='送给'+linkName.trim()+'的圣诞星光';
+  $('make-link').hidden=true;
+  recipient.hidden=true;
+  document.querySelector('label[for="recipient"]').hidden=true;
+}
+function shareURL(name){
+  const url=new URL(location.href);
+  url.searchParams.set('name',name);
+  url.searchParams.delete('inspect');
+  return url.href;
+}
 function syncStart(){
   const valid=validName(recipient.value);
   $('start').disabled=!ready||!valid||loading;
   $('name-hint').textContent=valid?'结尾的星尘会写出「'+recipient.value.trim()+'」':'输入 2～4 个汉字，让星尘写出名字';
+  $('make-link').hidden=gifted||!valid;
 }
 recipient.addEventListener('input',syncStart);
 recipient.addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('start').disabled)begin()});
 syncStart();
+$('copy-link').onclick=async()=>{
+  const url=shareURL(recipient.value.trim());
+  try{
+    await navigator.clipboard.writeText(url);
+    $('copy-link').textContent='已复制，发给对方吧';
+    setTimeout(()=>$('copy-link').textContent='复制专属链接，送给对方',2800);
+  }catch{
+    window.prompt('复制这个专属链接',url);
+  }
+};
 function fit(){
   camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
@@ -107,8 +132,7 @@ async function begin(){
     source=audio.createBufferSource();source.buffer=buffer;source.connect(master);
     origin=audio.currentTime+.08;source.start(origin);
     playing=true;elapsed=0;pausedAt=null;
-    const url=new URL(location.href);url.searchParams.set('name',nextName);url.searchParams.delete('inspect');
-    history.replaceState(null,'',url);
+    if(!gifted)history.replaceState(null,'',shareURL(nextName));
     $('ending').setAttribute('aria-label',nextName+'，圣诞快乐');
     $('intro').classList.add('leaving');$('intro').inert=true;
     $('ending').classList.remove('visible');$('ending').inert=true;
@@ -125,18 +149,24 @@ $('change-name').onclick=()=>{
   $('intro').classList.remove('leaving');$('intro').inert=false;$('intro').hidden=false;
   $('ending').classList.remove('visible');$('ending').inert=true;
   $('sound').hidden=true;
+  if(gifted){
+    gifted=false;
+    recipient.hidden=false;
+    document.querySelector('label[for="recipient"]').hidden=false;
+    $('headline').textContent='把圣诞的星光送给你';
+    history.replaceState(null,'',location.pathname);
+    document.title='把圣诞的星光送给你';
+  }
   frame(0,visualTime);
   recipient.focus();recipient.select();
 };
 $('share').onclick=async()=>{
-  const url=new URL(location.href);
-  url.searchParams.set('name',selectedName);
-  url.searchParams.delete('inspect');
+  const url=shareURL(selectedName);
   try{
-    if(navigator.share)await navigator.share({title:'送你一棵星光圣诞树',url:url.href});
-    else if(navigator.clipboard){await navigator.clipboard.writeText(url.href);$('share').textContent='链接已复制';setTimeout(()=>$('share').textContent='分享这棵树',2500)}
-    else window.prompt('复制这个专属链接',url.href);
-  }catch(e){if(e.name!=='AbortError')window.prompt('复制这个专属链接',url.href)}
+    if(navigator.share)await navigator.share({title:'送给'+selectedName+'的圣诞星光',url});
+    else if(navigator.clipboard){await navigator.clipboard.writeText(url);$('share').textContent='链接已复制';setTimeout(()=>$('share').textContent='分享这棵树',2500)}
+    else window.prompt('复制这个专属链接',url);
+  }catch(e){if(e.name!=='AbortError')window.prompt('复制这个专属链接',url)}
 };
 $('sound').onclick=()=>{
   muted=!muted;
